@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Documenter — 웹사이트 자동 문서화</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f0f0f; color: #fff; min-height: 100vh; }
+    
+    header { text-align: center; padding: 80px 20px 40px; }
+    header h1 { font-size: 48px; font-weight: 700; margin-bottom: 16px; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    header p { color: #888; font-size: 18px; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+    
+    .badge { display: inline-block; background: #1a1a2e; border: 1px solid #333; color: #888; font-size: 12px; padding: 4px 12px; border-radius: 20px; margin-bottom: 24px; }
+    
+    .container { max-width: 680px; margin: 0 auto; padding: 0 20px 80px; }
+    
+    .card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px; padding: 32px; margin-bottom: 24px; }
+    .card h2 { font-size: 16px; color: #888; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 20px; }
+    
+    label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+    input, textarea { width: 100%; background: #0f0f0f; border: 1px solid #333; border-radius: 8px; padding: 12px 16px; color: #fff; font-size: 14px; margin-bottom: 16px; outline: none; transition: border-color .2s; }
+    input:focus, textarea:focus { border-color: #667eea; }
+    textarea { height: 140px; resize: vertical; font-family: monospace; }
+    
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    
+    .btn-run { width: 100%; background: linear-gradient(135deg, #667eea, #764ba2); border: none; border-radius: 10px; padding: 16px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity .2s; }
+    .btn-run:hover { opacity: .9; }
+    .btn-run:disabled { opacity: .4; cursor: not-allowed; }
+    
+    .status { display: none; background: #0f0f0f; border: 1px solid #2a2a2a; border-radius: 12px; padding: 20px; margin-top: 20px; }
+    .status.show { display: block; }
+    .status-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; color: #888; border-bottom: 1px solid #1a1a1a; }
+    .status-item:last-child { border-bottom: none; }
+    .status-item.done { color: #4ade80; }
+    .status-item.active { color: #fff; }
+    .status-item.error { color: #f87171; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .spinner { width: 14px; height: 14px; border: 2px solid #333; border-top-color: #667eea; border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    .result { display: none; background: #0a1a0a; border: 1px solid #1a3a1a; border-radius: 12px; padding: 24px; margin-top: 20px; text-align: center; }
+    .result.show { display: block; }
+    .result h3 { color: #4ade80; margin-bottom: 8px; }
+    .result p { color: #888; font-size: 14px; margin-bottom: 20px; }
+    .btn-download { background: #1a3a1a; border: 1px solid #2a5a2a; color: #4ade80; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+    
+    .notice { background: #1a1000; border: 1px solid #3a2800; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; font-size: 13px; color: #f59e0b; line-height: 1.6; }
+    .notice strong { display: block; margin-bottom: 4px; }
+    
+    .github-link { text-align: center; padding: 20px; color: #555; font-size: 13px; }
+    .github-link a { color: #667eea; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">🔍 자동 문서화 도구</div>
+  <h1>Web Documenter</h1>
+  <p>사이트 URL과 로그인 정보를 입력하면<br>자동으로 스크린샷 + AI 설명서를 만들어드려요</p>
+</header>
+
+<div class="container">
+
+  <div class="notice">
+    <strong>⚠️ 웹 버전 안내</strong>
+    localhost 주소는 접근 불가능합니다. 실제 배포된 사이트(https://)만 가능합니다.<br>
+    localhost 사용 시 → <a href="https://github.com/chaop2026/web-documenter" style="color:#f59e0b">개발자용 버전</a>을 사용하세요.
+  </div>
+
+  <div class="card">
+    <h2>① 사이트 정보</h2>
+    <label>사이트 이름</label>
+    <input type="text" id="siteName" placeholder="예: SchoolJob" value="">
+    <label>사이트 URL</label>
+    <input type="url" id="siteUrl" placeholder="https://schooljob.site" value="">
+  </div>
+
+  <div class="card">
+    <h2>② 로그인 정보</h2>
+    <div class="row">
+      <div>
+        <label>이메일</label>
+        <input type="email" id="email" placeholder="admin@mysite.com">
+      </div>
+      <div>
+        <label>비밀번호</label>
+        <input type="password" id="password" placeholder="••••••••">
+      </div>
+    </div>
+    <label>로그인 페이지 경로 (기본값: /users/sign_in)</label>
+    <input type="text" id="loginPath" placeholder="/users/sign_in" value="/users/sign_in">
+  </div>
+
+  <div class="card">
+    <h2>③ 문서화할 페이지 목록</h2>
+    <label>URL과 이름을 한 줄에 하나씩 입력 (형식: /경로 | 페이지이름)</label>
+    <textarea id="pages">/ | 메인 홈
+/instructor/dashboard | 강사 대시보드
+/instructor/profile | 강사 프로필
+/instructor/zones | 구역 선택
+/jobs | 공고 목록
+/blog | 블로그</textarea>
+  </div>
+
+  <div class="card">
+    <h2>④ Anthropic API 키 (선택)</h2>
+    <label>입력 시 AI가 각 페이지 설명을 자동으로 작성합니다</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-...">
+  </div>
+
+  <button class="btn-run" onclick="startDocumenting()">🚀 문서화 시작</button>
+
+  <div class="status" id="status">
+    <div id="statusList"></div>
+  </div>
+
+  <div class="result" id="result">
+    <h3>✅ 완료!</h3>
+    <p>사용자 설명서가 생성되었습니다</p>
+    <a class="btn-download" id="downloadBtn" href="#" download>📥 HTML 설명서 다운로드</a>
+  </div>
+
+</div>
+
+<div class="github-link">
+  <a href="https://github.com/chaop2026/web-documenter">GitHub에서 개발자용 버전 보기</a>
+</div>
+
+<script>
+// 웹 버전은 Playwright가 없으므로
+// 서버 API(/api/document)로 요청을 보내고 결과를 받는 구조
+// Vercel serverless function이 실제 Playwright 실행
+
+async function startDocumenting() {
+  const btn = document.querySelector('.btn-run');
+  const statusEl = document.getElementById('status');
+  const statusList = document.getElementById('statusList');
+  const resultEl = document.getElementById('result');
+
+  const config = {
+    siteName: document.getElementById('siteName').value,
+    siteUrl: document.getElementById('siteUrl').value,
+    email: document.getElementById('email').value,
+    password: document.getElementById('password').value,
+    loginPath: document.getElementById('loginPath').value,
+    pages: document.getElementById('pages').value.trim().split('\n').map(line => {
+      const [url, name] = line.split('|').map(s => s.trim());
+      return { url, name };
+    }),
+    apiKey: document.getElementById('apiKey').value,
+  };
+
+  if (!config.siteUrl || !config.email || !config.password) {
+    alert('사이트 URL, 이메일, 비밀번호는 필수입니다.');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 진행 중...';
+  statusEl.classList.add('show');
+  resultEl.classList.remove('show');
+  statusList.innerHTML = '';
+
+  const addStatus = (text, type = 'active') => {
+    const div = document.createElement('div');
+    div.className = `status-item ${type}`;
+    const icon = type === 'done' ? '<div class="dot"></div>' :
+                 type === 'error' ? '<div class="dot"></div>' :
+                 '<div class="spinner"></div>';
+    div.innerHTML = `${icon} ${text}`;
+    statusList.appendChild(div);
+    return div;
+  };
+
+  const s1 = addStatus('서버에 연결 중...');
+
+  try {
+    const response = await fetch('/api/document', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+
+    s1.className = 'status-item done';
+    s1.innerHTML = '<div class="dot"></div> 연결 완료';
+
+    const s2 = addStatus('로그인 중...');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      const lines = decoder.decode(value).split('\n').filter(Boolean);
+      for (const line of lines) {
+        try {
+          const event = JSON.parse(line);
+          if (event.type === 'login') {
+            s2.className = 'status-item done';
+            s2.innerHTML = '<div class="dot"></div> 로그인 완료';
+          } else if (event.type === 'page') {
+            addStatus(`${event.name} 완료`, 'done');
+          } else if (event.type === 'complete') {
+            const blob = new Blob([event.html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            document.getElementById('downloadBtn').href = url;
+            document.getElementById('downloadBtn').download = `${config.siteName || 'report'}-document.html`;
+            resultEl.classList.add('show');
+          } else if (event.type === 'error') {
+            addStatus(`오류: ${event.message}`, 'error');
+          }
+        } catch(e) {}
+      }
+    }
+  } catch (err) {
+    addStatus(`연결 오류: ${err.message}`, 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 문서화 시작';
+}
+</script>
+
+</body>
+</html>

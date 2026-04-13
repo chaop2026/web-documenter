@@ -1,0 +1,13 @@
+{
+  "name": "web-documenter",
+  "version": "1.0.0",
+  "description": "웹사이트를 자동으로 돌아다니며 스크린샷 + AI 설명이 담긴 사용자 설명서를 생성합니다.",
+  "main": "config.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
